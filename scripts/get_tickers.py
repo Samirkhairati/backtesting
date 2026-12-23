@@ -25,10 +25,16 @@ print(f"Saving {len(sp500_tickers)} S&P 500 tickers and {len(ndx_tickers)} NASDA
 # Resolve path dynamically so it works from anywhere
 script_dir = os.path.dirname(os.path.abspath(__file__))
 project_root = os.path.dirname(script_dir)
-output_path = os.path.join(project_root, 'client', 'src', 'lib', 'stockLists.ts')
+output_path = os.path.join(project_root, 'core', 'universe', 'tickers.go')
+
+def go_slice(tickers):
+    rows = [tickers[i:i + 10] for i in range(0, len(tickers), 10)]
+    return ''.join('\t' + ' '.join(json.dumps(t) + ',' for t in row) + '\n' for row in rows)
 
 with open(output_path, 'w') as f:
-    f.write('export const SP500_TICKERS = ' + json.dumps(sp500_tickers) + ';\n')
-    f.write('export const NASDAQ100_TICKERS = ' + json.dumps(ndx_tickers) + ';\n')
+    f.write('// Written by scripts/get_tickers.py: change the script and rerun it rather than editing this file.\n\n')
+    f.write('package universe\n\n')
+    f.write('var sp500 = []string{\n' + go_slice(sp500_tickers) + '}\n\n')
+    f.write('var nasdaq100 = []string{\n' + go_slice(ndx_tickers) + '}\n')
 
 print("Done!")

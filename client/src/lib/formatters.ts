@@ -1,5 +1,3 @@
-import { serverNow } from './useServerClock'
-
 const pad = (n: number, width = 2) => n.toString().padStart(width, '0')
 
 /**
@@ -19,13 +17,6 @@ export function formatDurationMs(input: number): string {
   const secs = `${pad(seconds)}.${pad(millis, 3)}s`
   if (hours > 0) return `${hours}h ${pad(minutes)}m ${secs}`
   return `${minutes}m ${secs}`
-}
-
-/** Duration between two ISO timestamps; when `end` is omitted the (skew-corrected) server time is used. */
-export function formatDuration(start: string, end?: string): string {
-  const startMs = Date.parse(start)
-  const endMs = end ? Date.parse(end) : serverNow()
-  return formatDurationMs(endMs - startMs)
 }
 
 /** HH:MM:SS.mmm in local time. */

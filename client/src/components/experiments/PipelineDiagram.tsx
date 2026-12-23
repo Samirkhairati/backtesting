@@ -1,4 +1,4 @@
-import { useMemo } from 'react'
+import { Fragment, useMemo, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import {
   Background,
@@ -55,11 +55,11 @@ const ACTIVE_IN: Record<string, StageKey[]> = {
 
 function FlowNode({ data }: NodeProps<Node<FlowNodeData>>) {
   const { label, sub, kind, active, w, h } = data
-  const side = (id: string, position: Position) => (
-    <>
-      <Handle id={`${id}-in`} type="target" position={position} className="!opacity-0 !h-1 !w-1" />
-      <Handle id={`${id}-out`} type="source" position={position} className="!opacity-0 !h-1 !w-1" />
-    </>
+  const side = (id: string, position: Position, style?: CSSProperties) => (
+    <Fragment key={id}>
+      <Handle id={`${id}-in`} type="target" position={position} style={style} className="!opacity-0 !h-1 !w-1" />
+      <Handle id={`${id}-out`} type="source" position={position} style={style} className="!opacity-0 !h-1 !w-1" />
+    </Fragment>
   )
 
   if (kind === 'dot') {
@@ -95,24 +95,9 @@ function FlowNode({ data }: NodeProps<Node<FlowNodeData>>) {
       {side('b', Position.Bottom)}
       {side('l', Position.Left)}
       {side('r', Position.Right)}
-      {data.taps?.map((tap) => (
-        <span key={tap.id}>
-          <Handle
-            id={`${tap.id}-in`}
-            type="target"
-            position={tap.side === 't' ? Position.Top : Position.Bottom}
-            style={{ left: `${tap.ratio * 100}%` }}
-            className="!opacity-0 !h-1 !w-1"
-          />
-          <Handle
-            id={`${tap.id}-out`}
-            type="source"
-            position={tap.side === 't' ? Position.Top : Position.Bottom}
-            style={{ left: `${tap.ratio * 100}%` }}
-            className="!opacity-0 !h-1 !w-1"
-          />
-        </span>
-      ))}
+      {data.taps?.map((tap) =>
+        side(tap.id, tap.side === 't' ? Position.Top : Position.Bottom, { left: `${tap.ratio * 100}%` }),
+      )}
     </div>
   )
 }

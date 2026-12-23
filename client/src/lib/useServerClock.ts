@@ -15,8 +15,3 @@ export function recordServerTime(serverTime: string | undefined | null): void {
 export function serverNow(): number {
   return Date.now() + offsetMs
 }
-
-/** Hook-style accessor, handy for components that prefer a hook. */
-export function useServerClock(): { serverNow: () => number } {
-  return { serverNow }
-}

@@ -12,6 +12,7 @@ import (
 	"github.com/samirkhairati/backtesting/core/logger"
 	"github.com/samirkhairati/backtesting/core/models"
 	pb "github.com/samirkhairati/backtesting/core/proto/coordinator"
+	"github.com/samirkhairati/backtesting/core/universe"
 	"go.uber.org/zap"
 )
 
@@ -29,6 +30,11 @@ func (h *ExperimentHandler) CreateExperiment(c *gin.Context) {
 	if err := c.ShouldBindJSON(&req); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": err.Error()})
 		return
+	}
+
+	// The binding above guarantees that a non-empty universe is a known one.
+	if symbols, ok := universe.Symbols(req.Universe); ok {
+		req.Symbols, req.Universe = symbols, ""
 	}
 
 	for _, tf := range req.Timeframes {

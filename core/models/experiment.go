@@ -6,7 +6,10 @@ import "time"
 type CreateExperimentRequest struct {
 	Name        string          `json:"name" binding:"required"`
 	Description string          `json:"description"`
-	Symbols     []string        `json:"symbols" binding:"required,min=1"`
+	Symbols     []string        `json:"symbols" binding:"required_without=Universe,omitempty,min=1"`
+	// Universe selects a preset symbol list instead of Symbols. The API expands it into Symbols,
+	// so it is never part of a stored config.
+	Universe    string          `json:"universe,omitempty" binding:"omitempty,oneof=sp500 nasdaq100"`
 	Strategies  []StrategySweep `json:"strategies" binding:"required,min=1"`
 	Timeframes  []Timeframe     `json:"timeframes" binding:"required,min=1"`
 }

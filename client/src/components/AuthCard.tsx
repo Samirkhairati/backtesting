@@ -9,15 +9,8 @@ import { login, register } from '@/lib/api'
 import { useAuth } from '@/lib/auth'
 import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { Form } from '@/components/ui/form'
+import { TextField } from '@/components/TextField'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 
 export type AuthMode = 'login' | 'register'
@@ -45,8 +38,6 @@ const registerSchema = z
     message: "Passwords don't match",
     path: ['confirmPassword'],
   })
-
-const labelClass = 'font-mono uppercase text-xs text-muted-foreground'
 
 function Spinner({ label }: { label: string }) {
   return (
@@ -126,31 +117,22 @@ function LoginForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
+        <TextField
           control={form.control}
           name="username"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Username</FormLabel>
-              <FormControl>
-                <Input placeholder="admin" autoComplete="username" disabled={isLoading} {...field} />
-              </FormControl>
-              <FormMessage className="font-mono text-xs" />
-            </FormItem>
-          )}
+          label="Username"
+          placeholder="admin"
+          autoComplete="username"
+          disabled={isLoading}
         />
-        <FormField
+        <TextField
           control={form.control}
           name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Password</FormLabel>
-              <FormControl>
-                <Input type="password" placeholder="••••••••" autoComplete="current-password" disabled={isLoading} {...field} />
-              </FormControl>
-              <FormMessage className="font-mono text-xs" />
-            </FormItem>
-          )}
+          label="Password"
+          type="password"
+          placeholder="••••••••"
+          autoComplete="current-password"
+          disabled={isLoading}
         />
         <div className="pt-2">
           <Button type="submit" disabled={isLoading} className="w-full font-mono uppercase tracking-widest">
@@ -189,44 +171,31 @@ function RegisterForm() {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-        <FormField
+        <TextField
           control={form.control}
           name="username"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Username</FormLabel>
-              <FormControl>
-                <Input placeholder="admin" autoComplete="username" disabled={isLoading} {...field} />
-              </FormControl>
-              <FormMessage className="font-mono text-xs" />
-            </FormItem>
-          )}
+          label="Username"
+          placeholder="admin"
+          autoComplete="username"
+          disabled={isLoading}
         />
-        <FormField
+        <TextField
           control={form.control}
           name="password"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Password</FormLabel>
-              <FormControl>
-                <Input type="password" placeholder="••••••••" autoComplete="new-password" disabled={isLoading} {...field} />
-              </FormControl>
-              <FormMessage className="font-mono text-xs" />
-            </FormItem>
-          )}
+          label="Password"
+          type="password"
+          placeholder="••••••••"
+          autoComplete="new-password"
+          disabled={isLoading}
         />
-        <FormField
+        <TextField
           control={form.control}
           name="confirmPassword"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className={labelClass}>Confirm Password</FormLabel>
-              <FormControl>
-                <Input type="password" placeholder="••••••••" autoComplete="new-password" disabled={isLoading} {...field} />
-              </FormControl>
-              <FormMessage className="font-mono text-xs" />
-            </FormItem>
-          )}
+          label="Confirm Password"
+          type="password"
+          placeholder="••••••••"
+          autoComplete="new-password"
+          disabled={isLoading}
         />
         <div className="pt-2">
           <Button type="submit" disabled={isLoading} className="w-full font-mono uppercase tracking-widest">

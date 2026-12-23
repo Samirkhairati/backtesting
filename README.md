@@ -71,7 +71,7 @@ The homepage also shows an interactive version of this diagram and a sample resu
 
 ```
 cmd/            service entrypoints (api, coordinator, worker, migrate)
-core/           Go packages: api, coordinator, worker, strategy, broker, portfolio, simulator, data, kafka, db
+core/           Go packages: api, coordinator, worker, strategy, broker, portfolio, simulator, data, kafka, db, universe
 ingestion/      Python ingestion worker
 client/         React frontend (nginx in prod)
 deploy/caddy/   HTTPS reverse-proxy templates

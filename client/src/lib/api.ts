@@ -13,116 +13,63 @@ function getHeaders() {
   };
 }
 
-export async function fetchExperiments(): Promise<ExperimentsResponse> {
-  const res = await fetch(`${API_URL}/experiments`, {
-    headers: getHeaders(),
-  });
+async function get<T>(path: string, failure: string): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, { headers: getHeaders() });
   if (!res.ok) {
     if (res.status === 401) throw new Error("Unauthorized");
-    throw new Error("Failed to fetch experiments");
+    throw new Error(failure);
   }
-  const data = (await res.json()) as ExperimentsResponse;
+  return res.json();
+}
+
+/** POST, surfacing the API's `error` message when it sends one. */
+async function post<T>(path: string, failure: string, payload?: unknown): Promise<T> {
+  const res = await fetch(`${API_URL}${path}`, {
+    method: "POST",
+    headers: getHeaders(),
+    body: JSON.stringify(payload),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    throw new Error(err.error || failure);
+  }
+  return res.json();
+}
+
+export async function fetchExperiments(): Promise<ExperimentsResponse> {
+  const data = await get<ExperimentsResponse>("/experiments", "Failed to fetch experiments");
   recordServerTime(data.server_time);
   return { ...data, experiments: data.experiments ?? [] };
 }
 
 export async function fetchExperimentById(id: string): Promise<Experiment> {
-  const res = await fetch(`${API_URL}/experiments/${id}`, {
-    headers: getHeaders(),
-  });
-  if (!res.ok) {
-    if (res.status === 401) throw new Error("Unauthorized");
-    throw new Error("Failed to fetch experiment");
-  }
-  const data = (await res.json()) as Experiment;
+  const data = await get<Experiment>(`/experiments/${id}`, "Failed to fetch experiment");
   recordServerTime(data.server_time);
   return data;
 }
 
-export async function fetchWorkers(): Promise<WorkerCounts> {
-  const res = await fetch(`${API_URL}/workers`, {
-    headers: getHeaders(),
-  });
-  if (!res.ok) {
-    if (res.status === 401) throw new Error("Unauthorized");
-    throw new Error("Failed to fetch workers");
-  }
-  return res.json();
-}
-
-export async function fetchSymbols(): Promise<SymbolInfo[]> {
-  const res = await fetch(`${API_URL}/data/symbols`, {
-    headers: getHeaders(),
-  });
-  if (!res.ok) {
-    throw new Error("Failed to fetch symbols");
-  }
-  const data = await res.json();
-  return data.symbols;
-}
+export const fetchWorkers = () => get<WorkerCounts>("/workers", "Failed to fetch workers");
 
 export async function searchSymbols(query: string): Promise<SymbolInfo[]> {
   if (!query) return [];
-  const res = await fetch(`${API_URL}/data/symbols/search?q=${encodeURIComponent(query)}`, {
-    headers: getHeaders(),
-  });
-  if (!res.ok) {
-    throw new Error("Failed to search symbols");
-  }
-  const data = await res.json();
+  const data = await get<{ symbols: SymbolInfo[] }>(
+    `/data/symbols/search?q=${encodeURIComponent(query)}`,
+    "Failed to search symbols",
+  );
   return data.symbols;
 }
 
-export async function createExperiment(payload: Record<string, unknown>): Promise<unknown> {
-  const res = await fetch(`${API_URL}/experiments`, {
-    method: "POST",
-    headers: getHeaders(),
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.json();
-    throw new Error(err.error || "Failed to create experiment");
-  }
-  return res.json();
-}
+export const createExperiment = (payload: Record<string, unknown>) =>
+  post<unknown>("/experiments", "Failed to create experiment", payload);
 
-export async function cancelExperiment(id: string): Promise<unknown> {
-  const res = await fetch(`${API_URL}/experiments/${id}/cancel`, {
-    method: "POST",
-    headers: getHeaders(),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Failed to cancel experiment");
-  }
-  return res.json();
-}
+export const cancelExperiment = (id: string) =>
+  post<unknown>(`/experiments/${id}/cancel`, "Failed to cancel experiment");
 
-export async function login(payload: Record<string, unknown>): Promise<{ token?: string }> {
-  const res = await fetch(`${API_URL}/auth/login`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Login failed");
-  }
-  return res.json();
-}
+export const login = (payload: Record<string, unknown>) =>
+  post<{ token?: string }>("/auth/login", "Login failed", payload);
 
-export async function register(payload: Record<string, unknown>): Promise<{ token?: string }> {
-  const res = await fetch(`${API_URL}/auth/register`, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw new Error(err.error || "Registration failed");
-  }
-  return res.json();
-}
+export const register = (payload: Record<string, unknown>) =>
+  post<{ token?: string }>("/auth/register", "Registration failed", payload);
 
 export function subscribeToExperimentEvents(
   experimentId: string,

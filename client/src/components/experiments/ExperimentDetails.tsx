@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, type ReactNode } from 'react'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { MultiSelect } from "@/components/ui/multi-select"
 import { fetchExperimentById, cancelExperiment } from '@/lib/api'
 import { isTerminalStatus } from '@/lib/stages'
 import { serverNow } from '@/lib/useServerClock'
-import type { Experiment, ExperimentsResponse, JobMetric } from '@/lib/types'
+import type { Experiment, ExperimentsResponse, JobMetric, ResultSummary } from '@/lib/types'
+import { cn } from '@/lib/utils'
 import { Button } from '@/components/ui/button'
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts'
 import { StopCircle } from 'lucide-react'
@@ -16,6 +17,18 @@ import { PipelineDiagram } from './PipelineDiagram'
 interface CancelContext {
   previousDetail: Experiment | undefined
   previousList: ExperimentsResponse | undefined
+}
+
+// [label, value, extra class]. `value` stays an array so React renders the number and "%" as before.
+function summaryMetrics(r: ResultSummary): [string, ReactNode, string?][] {
+  return [
+    ['Total Return', [r.TotalReturn?.toFixed(2), '%']],
+    ['Ann. Return', [r.AnnualizedReturn?.toFixed(2), '%']],
+    ['Max Drawdown', [r.MaxDrawdown?.toFixed(2), '%'], 'text-red-500'],
+    ['Win Rate', [r.WinRate?.toFixed(2), '%']],
+    ['Sharpe Ratio', r.SharpeRatio?.toFixed(2)],
+    ['Total Trades', r.TotalTrades],
+  ]
 }
 
 export function ExperimentDetails({ experimentId }: { experimentId: string }) {
@@ -190,42 +203,14 @@ export function ExperimentDetails({ experimentId }: { experimentId: string }) {
       <CardContent className="flex-1 min-w-0 space-y-6">
         {exp.status === 'COMPLETED' && resultSummary && (
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
-            <Card className="bg-black/20 border-border/50">
-              <CardContent className="p-4 flex flex-col justify-center">
-                <div className="text-xs text-muted-foreground font-mono uppercase mb-1">Total Return</div>
-                <div className="text-lg font-bold sm:text-xl">{resultSummary.TotalReturn?.toFixed(2)}%</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-black/20 border-border/50">
-              <CardContent className="p-4 flex flex-col justify-center">
-                <div className="text-xs text-muted-foreground font-mono uppercase mb-1">Ann. Return</div>
-                <div className="text-lg font-bold sm:text-xl">{resultSummary.AnnualizedReturn?.toFixed(2)}%</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-black/20 border-border/50">
-              <CardContent className="p-4 flex flex-col justify-center">
-                <div className="text-xs text-muted-foreground font-mono uppercase mb-1">Max Drawdown</div>
-                <div className="text-lg font-bold sm:text-xl text-red-500">{resultSummary.MaxDrawdown?.toFixed(2)}%</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-black/20 border-border/50">
-              <CardContent className="p-4 flex flex-col justify-center">
-                <div className="text-xs text-muted-foreground font-mono uppercase mb-1">Win Rate</div>
-                <div className="text-lg font-bold sm:text-xl">{resultSummary.WinRate?.toFixed(2)}%</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-black/20 border-border/50">
-              <CardContent className="p-4 flex flex-col justify-center">
-                <div className="text-xs text-muted-foreground font-mono uppercase mb-1">Sharpe Ratio</div>
-                <div className="text-lg font-bold sm:text-xl">{resultSummary.SharpeRatio?.toFixed(2)}</div>
-              </CardContent>
-            </Card>
-            <Card className="bg-black/20 border-border/50">
-              <CardContent className="p-4 flex flex-col justify-center">
-                <div className="text-xs text-muted-foreground font-mono uppercase mb-1">Total Trades</div>
-                <div className="text-lg font-bold sm:text-xl">{resultSummary.TotalTrades}</div>
-              </CardContent>
-            </Card>
+            {summaryMetrics(resultSummary).map(([label, value, valueClass]) => (
+              <Card key={label} className="bg-black/20 border-border/50">
+                <CardContent className="p-4 flex flex-col justify-center">
+                  <div className="text-xs text-muted-foreground font-mono uppercase mb-1">{label}</div>
+                  <div className={cn('text-lg font-bold sm:text-xl', valueClass)}>{value}</div>
+                </CardContent>
+              </Card>
+            ))}
           </div>
         )}
 

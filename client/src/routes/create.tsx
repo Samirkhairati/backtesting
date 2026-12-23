@@ -1,6 +1,6 @@
 import { createFileRoute, Link, redirect, useNavigate } from '@tanstack/react-router'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useForm } from 'react-hook-form'
+import { useForm, type Control } from 'react-hook-form'
 import { z } from 'zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 
@@ -13,7 +13,7 @@ import {
   FormLabel,
   FormMessage,
 } from '@/components/ui/form'
-import { Input } from '@/components/ui/input'
+import { TextField } from '@/components/TextField'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { MultiSelect } from '@/components/ui/multi-select'
 import { ArrowLeft, Rocket, Calendar as CalendarIcon } from 'lucide-react'
@@ -28,7 +28,6 @@ import {
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Label } from '@/components/ui/label'
 import { createExperiment, searchSymbols } from '@/lib/api'
-import { NASDAQ100_TICKERS, SP500_TICKERS } from '@/lib/stockLists'
 import React from 'react'
 import { useAuth } from '@/lib/auth'
 
@@ -74,12 +73,68 @@ type FormInput = z.input<typeof baseFormSchema>
 
 // Hardcoded supported strategies for the MVP
 const SUPPORTED_STRATEGIES = [
-  { id: 'Buy and Hold', label: 'Buy and Hold' },
-  { id: 'SMA Cross (50, 200)', label: 'SMA Cross (50, 200)' },
-  { id: 'MACD (12, 26, 9)', label: 'MACD (12, 26, 9)' },
-  { id: 'RSI Mean Reversion', label: 'RSI Mean Reversion' },
-  { id: 'Bollinger Bands', label: 'Bollinger Bands' },
+  'Buy and Hold',
+  'SMA Cross (50, 200)',
+  'MACD (12, 26, 9)',
+  'RSI Mean Reversion',
+  'Bollinger Bands',
 ]
+
+function DateField({
+  control,
+  name,
+  label,
+}: {
+  control: Control<FormInput, unknown, FormValues>
+  name: 'startDate' | 'endDate'
+  label: string
+}) {
+  return (
+    <FormField
+      control={control}
+      name={name}
+      render={({ field }) => (
+        <FormItem className="flex flex-col justify-end">
+          <FormLabel className="font-mono uppercase text-xs text-muted-foreground mb-1">{label}</FormLabel>
+          <Popover>
+            <PopoverTrigger asChild>
+              <FormControl>
+                <Button
+                  variant={"outline"}
+                  className={cn(
+                    "w-full pl-3 text-left font-normal h-10",
+                    !field.value && "text-muted-foreground"
+                  )}
+                >
+                  {field.value ? (
+                    format(new Date(field.value + "T12:00:00Z"), "PPP")
+                  ) : (
+                    <span>Pick a date</span>
+                  )}
+                  <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                </Button>
+              </FormControl>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                captionLayout="dropdown"
+                startMonth={new Date(1990, 0)}
+                endMonth={new Date()}
+                selected={field.value ? new Date(field.value + "T12:00:00Z") : undefined}
+                onSelect={(date: Date | undefined) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
+                disabled={(date: Date) =>
+                  date > new Date() || date < new Date("1900-01-01")
+                }
+              />
+            </PopoverContent>
+          </Popover>
+          <FormMessage className="font-mono text-xs" />
+        </FormItem>
+      )}
+    />
+  )
+}
 
 function CreateExperiment() {
   const navigate = useNavigate()
@@ -122,14 +177,10 @@ function CreateExperiment() {
   })
 
   const onSubmit = (values: FormValues) => {
-    let finalSymbols = values.symbols || [];
-    if (stockSelectionMode === 'nasdaq100') {
-      finalSymbols = NASDAQ100_TICKERS;
-    } else if (stockSelectionMode === 'sp500') {
-      finalSymbols = SP500_TICKERS;
-    }
+    // Index selections are expanded to their tickers by the API.
+    const universe = stockSelectionMode === 'custom' ? undefined : stockSelectionMode
 
-    if (finalSymbols.length === 0) {
+    if (!universe && values.symbols.length === 0) {
       form.setError('symbols', { type: 'manual', message: 'Please select at least one symbol.' });
       return;
     }
@@ -138,7 +189,7 @@ function CreateExperiment() {
     const payload = {
       name: values.name,
       description: values.description || '',
-      symbols: finalSymbols, // Backend expects an array
+      ...(universe ? { universe } : { symbols: values.symbols }),
       strategies: values.strategies.map((strat) => ({
         name: strat,
         parameters: {}, // Sending empty parameters for MVP as discussed
@@ -179,32 +230,20 @@ function CreateExperiment() {
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
               
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <FormField
+                <TextField
                   control={form.control}
                   name="name"
-                  render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                      <FormLabel className="font-mono uppercase text-xs text-muted-foreground">Experiment Name</FormLabel>
-                      <FormControl>
-                        <Input placeholder="e.g. AAPL Moving Average Test" {...field} />
-                      </FormControl>
-                      <FormMessage className="font-mono text-xs" />
-                    </FormItem>
-                  )}
+                  label="Experiment Name"
+                  placeholder="e.g. AAPL Moving Average Test"
+                  className="md:col-span-2"
                 />
 
-                <FormField
+                <TextField
                   control={form.control}
                   name="description"
-                  render={({ field }) => (
-                    <FormItem className="md:col-span-2">
-                      <FormLabel className="font-mono uppercase text-xs text-muted-foreground">Description (Optional)</FormLabel>
-                      <FormControl>
-                        <Input placeholder="Testing long-term momentum..." {...field} />
-                      </FormControl>
-                      <FormMessage className="font-mono text-xs" />
-                    </FormItem>
-                  )}
+                  label="Description (Optional)"
+                  placeholder="Testing long-term momentum..."
+                  className="md:col-span-2"
                 />
 
                 <FormField
@@ -256,7 +295,7 @@ function CreateExperiment() {
                       <FormLabel className="font-mono uppercase text-xs text-muted-foreground">Strategies</FormLabel>
                       <FormControl>
                         <MultiSelect
-                          options={SUPPORTED_STRATEGIES.map(s => ({ label: s.label, value: s.id }))}
+                          options={SUPPORTED_STRATEGIES.map(s => ({ label: s, value: s }))}
                           selected={field.value ?? []}
                           onChange={field.onChange}
                           placeholder="Select algorithms"
@@ -267,93 +306,8 @@ function CreateExperiment() {
                   )}
                 />
 
-                <FormField
-                  control={form.control}
-                  name="startDate"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col justify-end">
-                      <FormLabel className="font-mono uppercase text-xs text-muted-foreground mb-1">Start Date</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn(
-                                "w-full pl-3 text-left font-normal h-10",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
-                              {field.value ? (
-                                format(new Date(field.value + "T12:00:00Z"), "PPP")
-                              ) : (
-                                <span>Pick a date</span>
-                              )}
-                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            captionLayout="dropdown"
-                            startMonth={new Date(1990, 0)}
-                            endMonth={new Date()}
-                            selected={field.value ? new Date(field.value + "T12:00:00Z") : undefined}
-                            onSelect={(date: Date | undefined) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                            disabled={(date: Date) =>
-                              date > new Date() || date < new Date("1900-01-01")
-                            }
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage className="font-mono text-xs" />
-                    </FormItem>
-                  )}
-                />
-
-                <FormField
-                  control={form.control}
-                  name="endDate"
-                  render={({ field }) => (
-                    <FormItem className="flex flex-col justify-end">
-                      <FormLabel className="font-mono uppercase text-xs text-muted-foreground mb-1">End Date</FormLabel>
-                      <Popover>
-                        <PopoverTrigger asChild>
-                          <FormControl>
-                            <Button
-                              variant={"outline"}
-                              className={cn(
-                                "w-full pl-3 text-left font-normal h-10",
-                                !field.value && "text-muted-foreground"
-                              )}
-                            >
-                              {field.value ? (
-                                format(new Date(field.value + "T12:00:00Z"), "PPP")
-                              ) : (
-                                <span>Pick a date</span>
-                              )}
-                              <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                            </Button>
-                          </FormControl>
-                        </PopoverTrigger>
-                        <PopoverContent className="w-auto p-0" align="start">
-                          <Calendar
-                            mode="single"
-                            captionLayout="dropdown"
-                            startMonth={new Date(1990, 0)}
-                            endMonth={new Date()}
-                            selected={field.value ? new Date(field.value + "T12:00:00Z") : undefined}
-                            onSelect={(date: Date | undefined) => field.onChange(date ? format(date, 'yyyy-MM-dd') : '')}
-                            disabled={(date: Date) =>
-                              date > new Date() || date < new Date("1900-01-01")
-                            }
-                          />
-                        </PopoverContent>
-                      </Popover>
-                      <FormMessage className="font-mono text-xs" />
-                    </FormItem>
-                  )}
-                />
+                <DateField control={form.control} name="startDate" label="Start Date" />
+                <DateField control={form.control} name="endDate" label="End Date" />
               </div>
 
               {mutation.isError && (
